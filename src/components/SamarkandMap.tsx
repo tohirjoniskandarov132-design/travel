@@ -41,8 +41,10 @@ function LandmarkMapContent({
   const [infoOpen, setInfoOpen] = useState(true);
 
   const cacheRef = useRef<Record<string, ResolvedPlace>>({});
+  const failedRef = useRef<Record<string, boolean>>({});
   const inFlightRef = useRef<Record<string, Promise<ResolvedPlace | null> | undefined>>({});
-  const lastFetchedQueryRef = useRef<string>('');
+  const activeNameRef = useRef<string>(activeLandmark.name);
+  activeNameRef.current = activeLandmark.name;
 
   const mapQuery = activeLandmark.mapQuery;
 
@@ -59,10 +61,15 @@ function LandmarkMapContent({
       return;
     }
 
+    if (failedRef.current[mapQuery]) {
+      setLoading(false);
+      setLookupError('Manzil ma’lumotlarini yuklashda xatolik yuz berdi.');
+      return;
+    }
+
     let cancelled = false;
     setLoading(true);
     setLookupError(null);
-    lastFetchedQueryRef.current = mapQuery;
 
     const existingPromise = inFlightRef.current[mapQuery];
     const requestPromise: Promise<ResolvedPlace | null> =
@@ -78,23 +85,32 @@ function LandmarkMapContent({
               id: string;
               displayName?: string | null;
               formattedAddress?: string | null;
-              location?: { lat: () => number; lng: () => number } | null;
+              location?:
+                | { lat: () => number; lng: () => number }
+                | { lat: number; lng: number }
+                | null;
             }>;
           }) => {
             const place = res.places?.[0];
             if (!place || !place.location) return null;
+            const loc = place.location;
+            const lat = typeof loc.lat === 'function' ? loc.lat() : loc.lat;
+            const lng = typeof loc.lng === 'function' ? loc.lng() : loc.lng;
+            if (typeof lat !== 'number' || typeof lng !== 'number') return null;
+
             const found: ResolvedPlace = {
               id: place.id,
-              name: place.displayName || activeLandmark.name,
+              name: place.displayName || activeNameRef.current,
               address: place.formattedAddress || 'Samarqand, O‘zbekiston',
-              lat: place.location.lat(),
-              lng: place.location.lng(),
+              lat,
+              lng,
             };
             cacheRef.current[mapQuery] = found;
             return found;
           }
         )
         .catch((err: unknown) => {
+          failedRef.current[mapQuery] = true;
           const msg = err instanceof Error ? err.message : String(err);
           if (
             msg.includes('RESOURCE_EXHAUSTED') ||
@@ -112,6 +128,7 @@ function LandmarkMapContent({
       .then((found) => {
         if (cancelled) return;
         if (!found) {
+          failedRef.current[mapQuery] = true;
           setLookupError('Tanlangan manzil xaritadan topilmadi.');
           return;
         }
@@ -134,7 +151,7 @@ function LandmarkMapContent({
     return () => {
       cancelled = true;
     };
-  }, [placesLib, map, mapQuery, quotaExceeded, activeLandmark.name]);
+  }, [placesLib, map, mapQuery, quotaExceeded]);
 
   return (
     <>

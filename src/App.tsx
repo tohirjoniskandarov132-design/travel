@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   ArrowRight,
   Clock,
@@ -29,7 +29,12 @@ import { LandmarkModal } from './components/LandmarkModal';
 import { LightboxModal } from './components/LightboxModal';
 import { TestimonialsSlider } from './components/TestimonialsSlider';
 import { BookingSection } from './components/BookingSection';
-import { SamarkandMap } from './components/SamarkandMap';
+
+const SamarkandMap = lazy(() =>
+  import('./components/SamarkandMap').then((mod) => ({
+    default: mod.SamarkandMap,
+  }))
+);
 
 type GalleryFilter = 'Barchasi' | 'Arxitektura' | 'Madaniyat' | 'Oqshom';
 
@@ -589,11 +594,19 @@ export default function App() {
               </div>
 
               <div className="lg:col-span-7">
-                <SamarkandMap
-                  activeLandmark={activeMapLandmark}
-                  onSelectLandmark={setActiveMapLandmark}
-                  quotaExceeded={quotaExceeded}
-                />
+                <Suspense
+                  fallback={
+                    <div className="w-full h-[420px] md:h-[480px] rounded-sm border border-black/15 bg-[#EFECE4] flex items-center justify-center text-sm text-[#5E594F]">
+                      Xarita yuklanmoqda...
+                    </div>
+                  }
+                >
+                  <SamarkandMap
+                    activeLandmark={activeMapLandmark}
+                    onSelectLandmark={setActiveMapLandmark}
+                    quotaExceeded={quotaExceeded}
+                  />
+                </Suspense>
               </div>
             </div>
           </div>
