@@ -1,0 +1,6 @@
+{
+  "name": "Samarkand Travel",
+  "description": "Samarqand shahridagi premium sayohat agentligi — tarixiy turlar, tajribali gidlar, galereya, interaktiv xarita va onlayn buyurtma.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
